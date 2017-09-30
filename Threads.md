@@ -54,13 +54,14 @@ public class Test {
     
     Thread t3 = new Thread(new DBOps(), "t3");
     t3.start();
-
+    System.out.println("Finished main thread");
   }
 }
 
 Output:
 Started t1
 Started t2
+Finished main thread
 Started t3
 Ended t1
 Ended t2
@@ -74,16 +75,15 @@ Started t1
 Ended t1
 Started t2
 Ended t2
+Finished main thread
 Started t3
 Ended t3
 ```
+**NOTE**: Threads are not executed in the order we want, it depends on the OS.
+
 2. **Extending a Thread Class**
 ```
 package advance.thread;
-
-/**
- * Created by avishek on 9/30/17.
- */
 
 class DBOps extends Thread{
 
@@ -115,12 +115,13 @@ public class Test {
 
     Thread t3 = new DBOps("t3");
     t3.start();
-
+    System.out.println("Finished main thread");
   }
 }
 
 Output:
 Started t1
+Finished main thread
 Started t3
 Started t2
 Ended t1
@@ -182,3 +183,72 @@ Running r1
 Running r2
 Running r3
 ```
+## How Thread.sleep() works?
+Thread.sleep() calls Thread Schedular which pauses the execution of the thread and puts the thread in a 'wait' state for a specified time. When the time is over, the thread is set to 'runnable' state and waits for a CPU for further execution. Say a thread is put to 1s sleep. When 1s is over but the CPU is not free and it gets free only after 1s then this thread will be sleep for 2s. :+1: 
+
+##join()
+Sometimes we want one thread to start only when the other one has finished or we want a thread to start only if the first thread has finished or first thread has lived for n seconds. In such case, we use join() as follows:
+```
+package advance.thread;
+
+class MyThread implements Runnable {
+
+  public void run() {
+    System.out.println("Started " + Thread.currentThread().getName());
+    try {
+      Thread.sleep(4000);
+    }
+    catch (InterruptedException e) {
+      e.printStackTrace();
+    }
+    System.out.println("Ended " + Thread.currentThread().getName());
+  }
+}
+
+public class Test {
+
+  public static void main(String[] args) throws InterruptedException{
+    MyThread obj = new MyThread();
+    Thread t1 = new Thread(obj, "t1");
+    Thread t2 = new Thread(obj, "t2");
+    Thread t3 = new Thread(obj, "t3");
+
+    t1.start();
+    //start t2 after 2 seconds or if t1 is dead
+    t1.join(2000);
+    t2.start();
+
+    //start t3 only when t1 is dead
+    t1.join();
+    t3.start();
+
+    //finish main thread only after t1,t2 and t3 are dead
+    t1.join();
+    t2.join();
+    t3.join();
+
+    System.out.println("Finished main thread");
+  }
+}
+
+Output:
+Started t1
+Started t2
+Ended t1
+Started t3
+Ended t2
+Ended t3
+Finished main thread
+```
+## Thread Life Cycle
+1. **New**: When a thread is created by using new operator, the state of a thread is 'new'. It is still not alive and not controlled by Thread Scheduler.
+
+2. **Runnable**: When we a start() method, the thread is in 'Runnable' state, meaning the Thread Schedular now puts in the thread pool and is ready to be run.
+
+3. **Running**: When a processor (CPU) picks up the thread and starts running then it is in a 'Running' state.
+
+4. **Wait/Blocked**: If a thread is blocked due to any reason (like using join, etc), then the thread is in 'Wait' state.
+
+5. **Dead**: When the thread has finished executing, it will be in a 'Dead' state.
+
+When we create a thread it will be in a 'new' state. When we start the thread, it will be in a 'Runnable' state. The Thread Schedular will now put this thread in a thread pool. This means that this thread is ready to be run by a processor. Say a processor is executing another thread then the above thread will continue to be in a 'Runnable' state. When the processor is free and this thread is executed. The thread will now be in a 'Running' state. While executing, the thread executes some blocking operations like reading big file etc, then the Thread Scheduler will put this thread in 'Block' state. After 10s, say this thread has finished reading the file, it will send a signal to Thread Scheduler which will now put this thread in a thread pool with 'Runnable' state. When processor is free, it picks up this thread and starts executing. When all the code of this thread is executed, the thread will finally go into 'Dead' state.
