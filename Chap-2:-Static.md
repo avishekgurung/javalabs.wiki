@@ -56,7 +56,6 @@ Whenever we declare a method with a keyword 'static then its called a called sta
 
 Eg.
 ```
-package basic._static;
 public class StaticMethod {
 
   private static String name = "avishek";
@@ -75,8 +74,8 @@ public class StaticMethod {
   }
 
   public static void main(String[] args) {
-    showName();
-    showAge();
+    StaticMethod.showName();
+    new StaticMethod().showAge();
     showName("Amar");
   }
 }
