@@ -122,6 +122,13 @@ public class StaticVariable {
     System.out.println(p1.age + " " + p1.name);
   }
 }
+
+Output:
+Avishek
+29 Avishek
+30 Avishek
+31 Samir
+29 Samir
 ```
 
 ### Static import
