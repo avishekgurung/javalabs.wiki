@@ -186,7 +186,7 @@ Running r3
 ## How Thread.sleep() works?
 Thread.sleep() calls Thread Schedular which pauses the execution of the thread and puts the thread in a 'wait' state for a specified time. When the time is over, the thread is set to 'runnable' state and waits for a CPU for further execution. Say a thread is put to 1s sleep. When 1s is over but the CPU is not free and it gets free only after 1s then this thread will be sleep for 2s. :+1: 
 
-##join()
+## join()
 Sometimes we want one thread to start only when the other one has finished or we want a thread to start only if the first thread has finished or first thread has lived for n seconds. In such case, we use join() as follows:
 ```
 package advance.thread;
@@ -252,3 +252,108 @@ Finished main thread
 5. **Dead**: When the thread has finished executing, it will be in a 'Dead' state.
 
 When we create a thread it will be in a 'new' state. When we start the thread, it will be in a 'Runnable' state. The Thread Schedular will now put this thread in a thread pool. This means that this thread is ready to be run by a processor. Say a processor is executing another thread then the above thread will continue to be in a 'Runnable' state. When the processor is free and this thread is executed. The thread will now be in a 'Running' state. While executing, the thread executes some blocking operations like reading big file etc, then the Thread Scheduler will put this thread in 'Block' state. After 10s, say this thread has finished reading the file, it will send a signal to Thread Scheduler which will now put this thread in a thread pool with 'Runnable' state. When processor is free, it picks up this thread and starts executing. When all the code of this thread is executed, the thread will finally go into 'Dead' state.
+
+## wait(), notify() and notifyAll()
+These methods are used for inter thread communication.
+
+The wait() method halts the execution of a thread and keeps the thread in 'wait' state. Now for this thread to start executing, it has to be notified which is done by notify() method. The thread can wait for infinite amount of time or wait for N seconds depending on how we call the wait method. 
+
+Lets say, we have two threads in wait state and there is one thread that triggers the notify(), then any one thread can resume the execution. But which thread should resume the execution is decided by OS and not us. Like wise, notifyAll() will resume the execution of all threads but the order in which these threads are unblocked again depends on OS.
+
+Lets write a simple example where we have a Waiter class which will have some threads that will wait and a Notifier class which will notify block thread.
+
+```
+package advance.thread;
+
+class Message {
+  private String message;
+
+  Message(String message) {
+    this.message = message;
+  }
+
+  public String getMessage() {
+    return message;
+  }
+
+  public void setMessage(String message) {
+    this.message = message;
+  }
+}
+
+class Waiter implements Runnable {
+  Message message;
+
+  Waiter(Message message) {
+    this.message = message;
+  }
+
+  public void run() {
+    try {
+      System.out.println(Thread.currentThread().getName() + " started and waiting");
+      synchronized (message) {
+        message.wait();
+        System.out.println(Thread.currentThread().getName() + " notified and running");
+        System.out.println("Message received: " + message.getMessage());
+      }
+    }
+    catch (InterruptedException e) {
+      e.printStackTrace();
+    }
+  }
+}
+
+class Notifier implements Runnable {
+  private Message message;
+
+  Notifier(Message message) {
+    this.message = message;
+  }
+
+  public void run() {
+    try {
+      System.out.println(Thread.currentThread().getName() + " started");
+      Thread.sleep(2000);
+      synchronized (message) {
+        System.out.println(Thread.currentThread().getName() + " sending notification");
+        message.setMessage(message.getMessage() + " from Notifier");
+        message.notify();
+      }
+    }
+    catch (InterruptedException e) {
+      e.printStackTrace();
+    }
+  }
+}
+
+public class Main {
+
+  public static void main(String[] args) {
+    Message message = new Message("Hello");
+    Waiter waiter = new Waiter(message);
+
+    Thread w1 = new Thread(waiter, "waiter 1");
+    Thread w2 = new Thread(waiter, "waiter 2");
+    w1.start();
+    w2.start();
+
+    Notifier notifier = new Notifier(message);
+    Thread n1 = new Thread(notifier, "notifier 1");
+    n1.start();
+  }
+}
+
+
+OUTPUT:
+waiter 1 started and waiting
+waiter 2 started and waiting
+notifier 1 started
+notifier 1 sending notification
+waiter 1 notified and running
+Message received: Hello from Notifier
+```
+Explanation:
+We created a message with a content 'Hellow'. We created two Waiter threads that will wait on the Message object. We started the Notifier thread with the message object. The notifier thread waits for 2s and then, modifies the message and sends the notification. One of the waiting thread receives the notification and then starts the remaining execution. There are following points to note from this example:
+1. Any one of the two threads can be notified. We cannot chose which thread should be notified. It depends on OS.
+2. The message content is changed by the Notifier and the new changed content is received by the Waiter.
+3. The application does not stop. This is because, one of the thread is still waiting so we have to manually stop this application. If we use notifyAll() then both the Waiter will be notified and programs stops.
