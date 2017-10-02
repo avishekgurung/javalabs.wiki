@@ -12,7 +12,9 @@ Both process and thread are **independent path of execution** but there are sign
 **NOTE**: A process will have atleast one thread. In Java program, there is a main thread which executes a main method.
 
 ## Multithreading
-When a process spawns multiple threads that does different task simultaneously then its called multi threading. A single core computer can execute only one thread at a time. But during multi threading, the core executes one thread (say it reads data from a file) and if this thread takes long, then the core will switch the another thread and starts executing that thread. Whereas when the first thread finishes the task, it will send an interrupt signal to the core. Since, the threads resides in the same memory space (memory space of its process) so its easy for the processor to shift from one thread to another. But if this same functionality has to be performed in multi processing then it will difficult for the processor to switch context from one process to another as these processes resides in different memory space and communication can be difficult between them. So multi-threading is much more efficient that multi-processing.
+When a process spawns multiple threads to perform different task concurrently then its called multi threading. **A single core of a computer can execute only one thread at a time. (Always)** During multi threading, the core executes one thread (say it reads data from a file) and if this thread takes long, then the core will switch to another thread (say sending a message in a network) and starts executing that thread. Whereas when the first thread finishes the task, it will send a signal to the core (Thread Scheduler). When the core finishes the current task of sending a message through a network, then it will switch to the thread that finished reading of data. So we see here, that the core has not become idle at any point of time. If this same application has to be run in single threaded system, then the core will first complete the execution of first task and until and unless, the first task is not over, the core will wait and only then, it will move to the second task. So this is the efficiency of multithreading as we are efficiently using a processor/core.
+
+Since, the threads resides in the same memory space (of its process) so its easy for the processor to shift from one thread to another. But if this same functionality has to be performed in multi processing then it will difficult for the processor to switch context from one process to another as these processes resides in different memory space and communication can be difficult between them. So multi-threading is much more efficient that multi-processing.
 
 There are two types of thread in Java and they are **user thread** and **daemon thread**. When we run an application, **main** is the first user thread created. We can create user as well as daemon threads. When all the user threads are executed, JVM terminates the program.
 
@@ -69,7 +71,7 @@ Ended t1
 Ended t2
 Ended t3
 ```
-The processor first executes a run method of First thread t1, and prints `Started t1`. Now when the processor tries to execute the second statement, it finds out that the execution will take time, so it switches to another thread and prints `Started t2` and then `Started t3`. Now when the first thread is unblocked after 1sec, it will send an interrupt signal to the processor and the processor executes the remaining line `Ended t1`. So we see that processor is not blocked by any methods and it quickly switches from one thread to another whenever one thread takes long time. So this is how multithreading is implemented.
+The processor first executes a run method of First thread t1, and prints `Started t1`. Now when the processor tries to execute the second statement, it finds out that the execution will take time, so it switches to another thread and prints `Started t2` and then `Started t3`. Now when the first thread is unblocked after 1sec, it will send a signal to the processor and the processor executes the remaining line `Ended t1`. So we see that processor is not blocked by any methods and it quickly switches from one thread to another whenever one thread takes long time. So this is how multithreading is implemented.
 
 In the same exercise, if we remove the sleep method then processor is not blocked in any thread so it will completely execute the run method of one thread and move to the another thread. The output will be as follows:
 ```
@@ -134,7 +136,7 @@ Ended t2
 There are two reasons why to create a thread by implementing Runnable interface rather than extending a Thread class.
 1. The common reason is Java does not support multiple inheritance. So if a class extends Thread class then it cannot extend any other class. But if a class implements Runnable interface then it can extend any one class and also it can implement 'n' number of other interfaces too.
 
-2. The other reason is we save a space. When we use a Runnable interface, we can create one object and attach different threads to it. But if we use Thread class, then we need to create different object for every thread as shown below:
+2. The other reason is we can save a space. When we use a Runnable interface, we can create one object and attach different threads to it. But if we use Thread class, then we need to create different object for every thread as shown below:
 ```
 package advance.thread;
 
@@ -216,7 +218,7 @@ public class Test {
     Thread t3 = new Thread(obj, "t3");
 
     t1.start();
-    //start t2 after 2 seconds or if t1 is dead
+    //start t2 after 2 seconds of t1's start or if t1 is dead
     t1.join(2000);
     t2.start();
 
@@ -253,12 +255,12 @@ Finished main thread
 
 5. **Dead**: When the thread has finished executing, it will be in a 'Dead' state.
 
-When we create a thread it will be in a 'new' state. When we start the thread, it will be in a 'Runnable' state. The Thread Schedular will now put this thread in a thread pool. This means that this thread is ready to be run by a processor. Say a processor is executing another thread then the above thread will continue to be in a 'Runnable' state. When the processor is free and this thread is executed. The thread will now be in a 'Running' state. While executing, the thread executes some blocking operations like reading big file etc, then the Thread Scheduler will put this thread in 'Block' state. After 10s, say this thread has finished reading the file, it will send a signal to Thread Scheduler which will now put this thread in a thread pool with 'Runnable' state. When processor is free, it picks up this thread and starts executing. When all the code of this thread is executed, the thread will finally go into 'Dead' state.
+When we create a thread it will be in a 'new' state. When we start the thread, it will be in a 'Runnable' state. The Thread Schedular will now put this thread in a thread pool. This means that this thread is ready to be run by a processor. Say a processor is executing another thread then the above thread will continue to be in a 'Runnable' state. When the processor is free then this thread will be executed. The thread will now be in a 'Running' state. While executing, if the thread executes some blocking operations like reading big file etc, then the Thread Scheduler will put this thread in 'Block' state. After 10s, say this thread has finished reading the file, it will send a signal to Thread Scheduler which will now put this thread in a thread pool with 'Runnable' state. When processor is free, it picks up this thread and starts executing. When all the code of this thread is executed, the thread will finally go into 'Dead' state.
 
 ## wait(), notify() and notifyAll()
-These methods are used for inter thread communication.
+These are final methods are used for inter thread communication.
 
-The wait() method halts the execution of a thread and keeps the thread in 'wait' state. Now for this thread to start executing, it has to be notified which is done by notify() method. The thread can wait for infinite amount of time or wait for N seconds depending on how we call the wait method. 
+The wait() method halts the execution of a thread and keeps the thread in 'wait' state. Now for this thread to start executing, it has to be notified which is done by notify() method from another thread. The thread can wait for infinite amount of time or wait for N seconds depending on how we call the wait method (without or with parameter). 
 
 Lets say, we have two threads in wait state and there is one thread that triggers the notify(), then any one thread can resume the execution. But which thread should resume the execution is decided by OS and not us. Like wise, notifyAll() will resume the execution of all threads but the order in which these threads are unblocked again depends on OS.
 
