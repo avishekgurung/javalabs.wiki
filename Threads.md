@@ -361,3 +361,243 @@ We created a message with a content 'Hellow'. We created two Waiter threads that
 1. Any one of the two threads can be notified. We cannot chose which thread should be notified. It depends on OS.
 2. The message content is changed by the Notifier and the new changed content is received by the Waiter.
 3. The application does not stop. This is because, one of the thread is still waiting so we have to manually stop this application. If we use notifyAll() then both the Waiter will be notified and programs stops.
+
+## Exercises
+Exercise 1: Basic Producer Consumer
+The producer is a method that goes on producing number and the consumer just consumes the number.
+```
+package practice;
+
+
+import java.util.LinkedList;
+
+public class Test {
+ public static void main(String[] args)
+ throws InterruptedException {
+  // Object of a class that has both produce()
+  // and consume() methods
+  final PC pc = new PC();
+
+  // Create producer thread
+  Thread t1 = new Thread(new Runnable() {
+
+   public void run() {
+    try {
+     pc.produce();
+    } catch (InterruptedException e) {
+     e.printStackTrace();
+    }
+   }
+  });
+
+  // Create consumer thread
+  Thread t2 = new Thread(new Runnable() {
+
+   public void run() {
+    try {
+     pc.consume();
+    } catch (InterruptedException e) {
+     e.printStackTrace();
+    }
+   }
+  });
+
+  // Start both threads
+  t1.start();
+  t2.start();
+
+  // t1 finishes before t2
+  t1.join();
+  t2.join();
+ }
+
+ public static class PC {
+  // Create a list shared by producer and consumer
+  // Size of list is 2.
+  LinkedList < Integer > list = new LinkedList < Integer > ();
+  int capacity = 2;
+
+  // Function called by producer thread
+  public void produce() throws InterruptedException {
+   int value = 0;
+   while (true) {
+    synchronized(this) {
+     // producer thread waits while list is full
+     while (list.size() == capacity) {
+      System.out.println("queue full");
+      wait();
+     }
+
+     System.out.println("Producer produced-" + value);
+     list.add(value++);
+
+     // notifies the consumer thread that now it can start consuming
+     notify();
+     Thread.sleep(1000);
+    }
+   }
+  }
+
+  // Function called by consumer thread
+  public void consume() throws InterruptedException {
+   while (true) {
+    synchronized(this) {
+     // consumer thread waits while list is empty
+     while (list.size() == 0)
+      wait();
+
+     int val = list.removeFirst();
+     System.out.println("Consumer consumed-" + val);
+
+     // Wake up producer thread
+     notify();
+     Thread.sleep(1000);
+    }
+   }
+  }
+ }
+}
+```
+
+
+Exercise 2:
+We add data from the console. This data should be stored in a source queue and there are two workers (threads) which should pick up the data from the source and put them into destination. Probably, a producer and consumer related problem.
+```
+package practice;
+
+import java.util.LinkedList;
+import java.util.Queue;
+import java.util.Scanner;
+
+class Service {
+  private Queue<String> source = new LinkedList<String>();
+  private Queue<String> destination = new LinkedList<String>();
+
+  public void addToSource(String content) {
+    source.add(content);
+    synchronized (this) {
+      notify();
+    }
+  }
+
+  public void process() {
+    try {
+      while(true) {
+        synchronized (this) {
+          if (source.size() == 0) {
+            wait();
+          }
+          Thread.sleep(2000);
+          String content = source.poll();
+          content = Thread.currentThread().getName() + " : " + content;
+          System.out.println(content);
+          destination.add(content);
+        }
+      }
+    }
+    catch (InterruptedException e) {
+      e.printStackTrace();
+    }
+  }
+}
+
+public class Practice {
+
+  public static void main(String[] args) throws InterruptedException{
+    final Service service = new Service();
+
+    Thread worker1 = new Thread(new Runnable() {
+      public void run() {
+        service.process();
+      }
+    }, "Worker 1");
+
+    Thread worker2 = new Thread(new Runnable() {
+      public void run() {
+       service.process();
+      }
+    }, "Worker 2");
+
+    worker1.start();
+    worker2.start();
+
+    String content;
+    Scanner scanner = new Scanner(System.in);
+    while(!(content = scanner.next()).equals("q")) {
+      service.addToSource(content);
+    }
+  }
+}
+```
+
+Example 3: Printing a natural number in an order by using two threads where first thread prints only odd whereas second thread prints only even.
+```
+package practice;
+class Test {
+
+  private static boolean oddFlag = true;
+  int count = 1;
+
+  private void oddPrinter() {
+    synchronized (this) {
+      while(true) {
+        try {
+          if(oddFlag) {
+            Thread.sleep(1000);
+            System.out.println(Thread.currentThread().getName() + ": " + count++);
+            oddFlag = !oddFlag;
+            notify();
+          }
+          else {
+            wait();
+          }
+        }
+        catch (InterruptedException e) {
+          e.printStackTrace();
+        }
+      }
+    }
+  }
+
+  private void evenPrinter() {
+    synchronized (this) {
+      while (true) {
+        try {
+          if(!oddFlag) {
+            Thread.sleep(1000);
+            System.out.println(Thread.currentThread().getName() + ": " + count++);
+            oddFlag = !oddFlag;
+            notify();
+          }
+          else {
+            wait();
+          }
+        }
+        catch (InterruptedException e) {
+          e.printStackTrace();
+        }
+      }
+    }
+  }
+
+
+  public static void main(String[] args) {
+    final Test test = new Test();
+
+    Thread t1 = new Thread(new Runnable() {
+      public void run() {
+        test.oddPrinter();
+      }
+    }, "Thread 1");
+
+    Thread t2 = new Thread(new Runnable() {
+      public void run() {
+        test.evenPrinter();
+      }
+    }, "Thread 2");
+
+    t1.start();
+    t2.start();
+  }
+}
+```
