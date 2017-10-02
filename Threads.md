@@ -9,6 +9,8 @@ Both process and thread are **independent path of execution** but there are sign
 2. Context switching is much more efficient in threads than processes.
 3. Inter thread communication is much more easier than inter process communication.
 
+**NOTE**: A process will have atleast one thread. In Java program, there is a main thread which executes a main method.
+
 ## Multithreading
 When a process spawns multiple threads that does different task simultaneously then its called multi threading. A single core computer can execute only one thread at a time. But during multi threading, the core executes one thread (say it reads data from a file) and if this thread takes long, then the core will switch the another thread and starts executing that thread. Whereas when the first thread finishes the task, it will send an interrupt signal to the core. Since, the threads resides in the same memory space (memory space of its process) so its easy for the processor to shift from one thread to another. But if this same functionality has to be performed in multi processing then it will difficult for the processor to switch context from one process to another as these processes resides in different memory space and communication can be difficult between them. So multi-threading is much more efficient that multi-processing.
 
