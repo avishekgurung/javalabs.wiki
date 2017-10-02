@@ -362,6 +362,123 @@ We created a message with a content 'Hellow'. We created two Waiter threads that
 2. The message content is changed by the Notifier and the new changed content is received by the Waiter.
 3. The application does not stop. This is because, one of the thread is still waiting so we have to manually stop this application. If we use notifyAll() then both the Waiter will be notified and programs stops.
 
+## Thread Safety
+It is very import to maintain data consistency when we are using Threads. Updating any field is not an atomic process(one step process which cannot be further divided) but it involves reading a field, doing some processing and finally assigning the processed value to the field. So in multi-threading, there is high chance that such operations might go berserk and give unexpected results.
+
+Example:
+```
+public class Main {
+  int count = 0;
+
+  public void process() {
+    try {
+      Thread.sleep(500);
+    }
+    catch (InterruptedException e) {
+      e.printStackTrace();
+    }
+  }
+
+  public static void main(String[] args) throws InterruptedException {
+    final Main main = new Main();
+    final Object mock = new Object();
+
+    Thread t1 = new Thread(new Runnable() {
+      public void run() {
+        for(int i=0;i < 4; i++) {
+          main.process();
+          main.count++;
+        }
+      }
+    });
+
+    Thread t2 = new Thread(new Runnable() {
+      public void run() {
+        for(int i=0;i < 4; i++) {
+          main.process();
+          main.count++;
+        }
+      }
+    });
+
+    t1.start();
+    t2.start();
+
+    t1.join();
+    t2.join();
+    System.out.println(main.count);
+  }
+}
+```
+In this example, we expect the result to be 8 but the result is pretty in-consistent and might be 6 or 7 or 8. This is because the same resource (variable count) are being used by two threads concurrently. So one thread might have read the value from count but by the time it processes and assigns the value to the variable, the other thread might have already read it. Hence as result, we have get a result less than 8.
+
+There are different ways to fix data-inconsistency in a multi-threaded environment.
+1. Using Synchronization (this is the most used and efficient way to make resource thread-safe)
+2. Using thread safe classes like StringBuffer, ConcurrentHashMap etc.
+3. Using Atomic Wrapper classes, locks, volatile keywords etc.
+
+**Synchronization** is the best way to make a resource thread-safe. Java implements synchronization by using **synchronized** keyword. We can apply synchronization on a method or on a block of code. These are the following features of synchronization:
+1. It locks a given resource and makes it available only to one thread whereas the other thread that relies on this resource will be in a waiting state.
+2. Applying synchronization on a method locks the object. Applying synchronization on a static class locks the class. So its always a best practice to using synchronization on a block of code.
+3. `synchronize(this)` will lock the object.
+4. As a best practice, we create private dummy object and use synchronization on that object.
+5. Synchronization provides data integrity but at the cost of performance.
+6. Synchronization cannot be applied on constructor and variables.
+7. Synchronization should not be applied on Objects that exists in a constant pool. Eg, we should not apply synchronization in a String because if we do so then we will lock that string. So if another unrelated code, creates a new string with the same content (since string is not created) then this string will be locked for both the references.
+
+The above data inconsistency can be handled as follows:
+```
+package practice;
+
+public class Main {
+  int count = 0;
+
+  public void process() {
+    try {
+      Thread.sleep(500);
+    }
+    catch (InterruptedException e) {
+      e.printStackTrace();
+    }
+  }
+
+  public static void main(String[] args) throws InterruptedException {
+    final Main main = new Main();
+    final Object mock = new Object();
+
+    Thread t1 = new Thread(new Runnable() {
+      public void run() {
+        for(int i=0;i < 4; i++) {
+          main.process();
+          synchronized (mock) {
+            main.count++;
+          }
+        }
+      }
+    });
+
+    Thread t2 = new Thread(new Runnable() {
+      public void run() {
+        for(int i=0;i < 4; i++) {
+          main.process();
+          synchronized (mock) {
+            main.count++;
+          }
+        }
+      }
+    });
+
+    t1.start();
+    t2.start();
+
+    t1.join();
+    t2.join();
+    System.out.println(main.count);
+  }
+}
+```
+This code will always give a result as 8.
+
 ## Exercises
 Exercise 1: Basic Producer Consumer
 The producer is a method that goes on producing number and the consumer just consumes the number.
