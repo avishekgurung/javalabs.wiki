@@ -678,3 +678,53 @@ class Test {
   }
 }
 ```
+Alternative Efficient solution
+```
+public class Practice {
+  private static Object dummy = new Object();
+  private static int counter = 1;
+  public static void main(String[] args) throws InterruptedException{
+    
+    Thread t1 = new Thread(new Runnable() {
+      @Override
+      public void run() {
+
+        try {
+          while(true) {
+            Thread.sleep(500);
+            synchronized (dummy) {
+              System.out.println(counter++);
+              dummy.notify();
+              dummy.wait();
+            }
+          }
+        }
+        catch (InterruptedException e){}
+
+      }
+    });
+
+    Thread t2 = new Thread(new Runnable() {
+      @Override
+      public void run() {
+        try {
+          while(true) {
+            synchronized (dummy) {
+              dummy.wait();
+              System.out.println(counter++);
+              dummy.notify();
+            }
+          }
+        }
+        catch (InterruptedException e){}
+      }
+    });
+
+    t1.start();
+    t2.start();
+
+    t1.join();
+    t2.join();
+  }
+}
+```
