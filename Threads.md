@@ -483,96 +483,61 @@ This code will always give a result as 8.
 Exercise 1: Basic Producer Consumer
 The producer is a method that goes on producing number and the consumer just consumes the number.
 ```
-package practice;
+class Message {
+    int number;
+}
+
+class PubSub {
+
+    private static int counter = 1;
+    private static int SLEEP_TIME = 500;
+
+    public static void main(String args[]) throws InterruptedException {
+
+        Message message = new Message();
+
+        Thread producer = new Thread(new Runnable() {
+            public void run() {
+                try {
+                    while (true) {
+                        Thread.sleep(SLEEP_TIME);
+                        synchronized(message) {
+                            message.number = counter;
+                            System.out.println("Sending: " + counter++);
+                            message.notify();
+                        }
+                    }
+                } catch (InterruptedException e) {}
+            }
+        });
 
 
-import java.util.LinkedList;
+        Thread consumer = new Thread(new Runnable() {
 
-public class Test {
- public static void main(String[] args)
- throws InterruptedException {
-  // Object of a class that has both produce()
-  // and consume() methods
-  final PC pc = new PC();
+            public void run() {
 
-  // Create producer thread
-  Thread t1 = new Thread(new Runnable() {
+                try {
 
-   public void run() {
-    try {
-     pc.produce();
-    } catch (InterruptedException e) {
-     e.printStackTrace();
+                    while (true) {
+                        synchronized(message) {
+                            message.wait();
+                            System.out.println("Received: " + message.number + "\n");
+                        }
+                    }
+                } catch (InterruptedException e) {}
+
+            }
+
+        });
+
+        producer.start();
+        consumer.start();
+
+        producer.join();
+        consumer.join();
+
     }
-   }
-  });
 
-  // Create consumer thread
-  Thread t2 = new Thread(new Runnable() {
-
-   public void run() {
-    try {
-     pc.consume();
-    } catch (InterruptedException e) {
-     e.printStackTrace();
-    }
-   }
-  });
-
-  // Start both threads
-  t1.start();
-  t2.start();
-
-  // t1 finishes before t2
-  t1.join();
-  t2.join();
- }
-
- public static class PC {
-  // Create a list shared by producer and consumer
-  // Size of list is 2.
-  LinkedList < Integer > list = new LinkedList < Integer > ();
-  int capacity = 2;
-
-  // Function called by producer thread
-  public void produce() throws InterruptedException {
-   int value = 0;
-   while (true) {
-    synchronized(this) {
-     // producer thread waits while list is full
-     while (list.size() == capacity) {
-      System.out.println("queue full");
-      wait();
-     }
-
-     System.out.println("Producer produced-" + value);
-     list.add(value++);
-
-     // notifies the consumer thread that now it can start consuming
-     notify();
-     Thread.sleep(1000);
-    }
-   }
-  }
-
-  // Function called by consumer thread
-  public void consume() throws InterruptedException {
-   while (true) {
-    synchronized(this) {
-     // consumer thread waits while list is empty
-     while (list.size() == 0)
-      wait();
-
-     int val = list.removeFirst();
-     System.out.println("Consumer consumed-" + val);
-
-     // Wake up producer thread
-     notify();
-     Thread.sleep(1000);
-    }
-   }
-  }
- }
 }
 ```
 
