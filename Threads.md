@@ -543,71 +543,66 @@ class PubSub {
 
 
 Exercise 2:
-We add data from the console. This data should be stored in a source queue and there are two workers (threads) which should pick up the data from the source and put them into destination. Probably, a producer and consumer related problem.
+We have a queue which is full of integers. We need to two threads to consume data from this queue such that no
+data should be consumed by two threads. Each data should be consumed by only one thread. The thread should run
+until all the data is exhausted in the queue.
 ```
-package practice;
-
-import java.util.LinkedList;
-import java.util.Queue;
-import java.util.Scanner;
-
-class Service {
-  private Queue<String> source = new LinkedList<String>();
-  private Queue<String> destination = new LinkedList<String>();
-
-  public void addToSource(String content) {
-    source.add(content);
-    synchronized (this) {
-      notify();
-    }
-  }
-
-  public void process() {
-    try {
-      while(true) {
-        synchronized (this) {
-          if (source.size() == 0) {
-            wait();
-          }
-          Thread.sleep(2000);
-          String content = source.poll();
-          content = Thread.currentThread().getName() + " : " + content;
-          System.out.println(content);
-          destination.add(content);
-        }
-      }
-    }
-    catch (InterruptedException e) {
-      e.printStackTrace();
-    }
-  }
-}
-
 public class Practice {
+  private static Object dummy = new Object();
+  private static Queue<Integer> queue = new LinkedList<>();
+
+  private static void fillQueue(int n) {
+    for(int i=1; i <=n; i++) {
+      queue.add(i);
+    }
+  }
+
+  private static int getDataFromQueue() {
+    synchronized (dummy) {
+      if(!queue.isEmpty()) {
+        return queue.remove();
+      }
+      return -1;
+    }
+  }
 
   public static void main(String[] args) throws InterruptedException{
-    final Service service = new Service();
+    fillQueue(10);
 
-    Thread worker1 = new Thread(new Runnable() {
+    Thread t1 = new Thread(new Runnable() {
       public void run() {
-        service.process();
+        try {
+          while(true) {
+            int data = getDataFromQueue();
+            if(data == -1) break;
+            Thread.sleep(500);
+            System.out.println(data + " consumed by " + Thread.currentThread().getName());
+          }
+        }
+        catch (InterruptedException e) { }
       }
-    }, "Worker 1");
+    });
 
-    Thread worker2 = new Thread(new Runnable() {
+    Thread t2 = new Thread(new Runnable() {
+      @Override
       public void run() {
-       service.process();
+        try {
+          while(true) {
+            int data = getDataFromQueue();
+            if(data == -1) break;
+            Thread.sleep(500);
+            System.out.println(data + " consumed by " + Thread.currentThread().getName());
+          }
+        }
+        catch (InterruptedException e){}
       }
-    }, "Worker 2");
+    });
 
-    worker1.start();
-    worker2.start();
+    t1.start();
+    t2.start();
 
-    String content;
-    Scanner scanner = new Scanner(System.in);
-    while(!(content = scanner.next()).equals("q")) {
-      service.addToSource(content);
-    }
+    t1.join();
+    t2.join();
   }
 }
 ```
