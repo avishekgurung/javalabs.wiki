@@ -136,7 +136,7 @@ Ended t2
 There are two reasons why to create a thread by implementing Runnable interface rather than extending a Thread class.
 1. The common reason is Java does not support multiple inheritance. So if a class extends Thread class then it cannot extend any other class. But if a class implements Runnable interface then it can extend any one class and also it can implement 'n' number of other interfaces too.
 
-2. The other reason is we can save a space. When we use a Runnable interface, we can create one object and attach different threads to it. But if we use Thread class, then we need to create different object for every thread as shown below:
+2. The other reason is we can save a space. When we use a Runnable interface, we can create one object and attach different threads to it. We also do not have to separately create new object as we can implement runnable interface by using Anonymous class which makes the implementation much easier in practical. But if we use Thread class, then we need to create different object for every thread as shown below:
 ```
 package advance.thread;
 
