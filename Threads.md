@@ -661,55 +661,67 @@ Deadlock can be detected by Thread Dump. Deadlock can be avoided by
 
 ## Thread Pool
 A thread pool is a pool containing fixed number of threads. We can pick a thread from the pool, use it and then send it again back to the pool. If the pool has 5 threads then the application can support 5 concurrent task. Thread pool allows us to use resource in a controlled manner. Creating unlimited threads might exhaust our system or might affect the other process in the system. So rather than recklessly creating threads, we can create a thread pool with limited threads and use them. The ExecutorService of Java allows us to create thread pool as follows. It also allows us to combine results of all the threads as follows:
+
 ```
 class Worker implements Runnable{
   Random random = new Random();
+  String name;
+  Worker(String name) {
+    this.name = name;
+  }
 
   @Override
   public void run() {
-    String name = Thread.currentThread().getName();
     System.out.println(name + " started.");
     int result = work();
-    Practice.results.put(name, result);
+    Practice.results.add(result);
     System.out.println(name + " finished.");
   }
 
   private int work() {
-    int randomNumber = 0;
+    int randomNumber = getRandom();
     try {
-      Thread.sleep(1000);
-      randomNumber = random.nextInt(10);
+      Thread.sleep(randomNumber * 1000);
     }
     catch (InterruptedException e) {}
+    return randomNumber;
+  }
+
+  private int getRandom() {
+    int randomNumber = 0;
+    randomNumber = random.nextInt(5) + 1;
     return randomNumber;
   }
 
 }
 
 public class Practice {
-  public static Map<String, Integer> results = new HashMap<String, Integer>();
+  public static List<Integer> results = new ArrayList<>();
 
-  public static void main(String[] args) throws Exception {
+  public static void main(String[] args) {
     final int THREAD_COUNT = 5;
 
     ExecutorService executorService = Executors.newFixedThreadPool(THREAD_COUNT);
 
-    for(int i=0; i < 10; i++) {
-      Worker worker = new Worker();
+    for(int i=1; i < 20; i++) {
+      Worker worker = new Worker("THREAD " + i);
       executorService.execute(worker);
     }
     executorService.shutdown();
     while(!executorService.isTerminated()) {}
 
     //compute the result of all the threads
-    Set<String> keys = results.keySet();
-    System.out.println("\nThread\tWork Done");
-    for(String key : keys) {
-      System.out.println(key + "\t" + results.get(key));
+    int sum = 0;
+    for(Integer result : results) {
+      System.out.println("Result: " + result);
+      sum+=result;
     }
+    System.out.println("Total result: " + sum);
   }
 }
 ```
+We create a thread pool with 5 threads. The program starts by running 5 concurrent task. Among these 5 concurrent task, if any one task gets finished, then the other task is picked up. So this is the efficient use
+of resources.
 
 ## Exercises
 Exercise 1: Basic Producer Consumer
