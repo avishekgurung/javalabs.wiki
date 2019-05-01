@@ -594,6 +594,9 @@ Thread local variables should be used with care and there are few things that ne
 * Thread Local variable belongs only to Thread and not an object or class. So once the thread dies, the thread local variable of that thread also does along with it.
 * In most of the Java applications, a thread pool is maintained for better performance. When we finish using a thread, the thread does not die but is sent to the thread pool. So if we forget to free the thread local variable then this will cause a memory as GC would never collect it.
 
+## Thread dump
+If an application hangs or freezes in production then it could be because it has consumed all the RAM. So in order to identify such bugs, thread dump is a good way to debug. There are many applications that stores the dump of a thread which contains thread information like thread name, priority, status etc. Eg of one such tool is jstack. We can give pid to "jstack PID >> my_thread_dump.txt", it will create a dump for us.
+
 ## Exercises
 Exercise 1: Basic Producer Consumer
 The producer is a method that goes on producing number and the consumer just consumes the number.
