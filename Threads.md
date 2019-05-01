@@ -597,6 +597,68 @@ Thread local variables should be used with care and there are few things that ne
 ## Thread dump
 If an application hangs or freezes in production then it could be because it has consumed all the RAM. So in order to identify such bugs, thread dump is a good way to debug. There are many applications that stores the dump of a thread which contains thread information like thread name, priority, status etc. Eg of one such tool is jstack. We can give pid to "jstack PID >> my_thread_dump.txt", it will create a dump for us.
 
+## Deadlock
+DeadLock is a situation where two or more threads are blocked forever. It usually happens when thread1 has locked the resource when thread2 wants to use and thread2 has locked a resource which thread1 wants to use.
+```
+public class Practice {
+  private static Object resource1 = new Object();
+  private static Object resource2 = new Object();
+
+  public static void main(String[] args) throws Exception {
+
+    Thread t1 = new Thread(new Runnable() {
+      @Override
+      public void run() {
+       try {
+         synchronized (resource1) {
+           System.out.println("Thread 1 holding resource 1");
+           Thread.sleep(1000);
+           System.out.println("Thread 1 waiting for resource 2");
+           synchronized (resource2) {
+             System.out.println("Thread 1 holding resource 2");
+           }
+         }
+       }
+       catch (InterruptedException e) {}
+      }
+    });
+
+    Thread t2 = new Thread(new Runnable() {
+      @Override
+      public void run() {
+        try {
+          synchronized (resource2) {
+            System.out.println("Thread 2 holding resource 2");
+            Thread.sleep(1000);
+            System.out.println("Thread 2 waiting for resource 1");
+            synchronized (resource1) {
+              System.out.println("Thread 2 holding resource 1");
+            }
+          }
+        }
+        catch (InterruptedException e) {}
+      }
+    });
+
+    t1.start();
+    t2.start();
+  }
+}
+```
+Here the similar situation happens. Lets understand the lock here:
+1. Resource 1 is locked by Thread 1. The sleep(1000) takes thread 1 to wait state.
+2. Resource 2 is locked by Thread 2. The sleep(1000) takes thread 2 to wait state.
+3. When 1000s is over, thread 1 tries to use resource 2. But resource 2 is still used by Thread 2. And resource 2 will be free only when Thread 2 has an access to resource 1. But resource 1 will be freed only thread 1 has access to resource 2.
+
+Deadlock can be detected by Thread Dump. Deadlock can be avoided by
+* Using nested syncronization
+* We see that deadlock arrives when one thread keeps waiting for other. So rather than waiting indefinitely, we can use join(). The above deadlock can be easily fixed by using join as follows:
+```
+    t1.start();
+    t1.join();
+    t2.start();
+```
+
 ## Exercises
 Exercise 1: Basic Producer Consumer
 The producer is a method that goes on producing number and the consumer just consumes the number.
