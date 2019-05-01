@@ -18,7 +18,7 @@ Since, the threads resides in the same memory space (of its process) so its easy
 
 There are two types of thread in Java and they are **user thread** and **daemon thread**. When we run an application, **main** is the first user thread created. We can create user as well as daemon threads. When all the user threads are executed, JVM terminates the program.
 
-User threads are the threads that we create in our application to perform some task where as daemon threads are those threads that we create in order to do some background task like Garbage Collecting etc. When all the user threads are executed, then JVM stops the application but in case of daemon threads, it is different. If all the daemon threads are executed then JVM does not shut down the application if the user threads are still alive. Also if the application is shut down, daemon thread might be still running in the background.
+User threads are the threads that we create in our application to perform some task where as daemon threads are those threads that we create in order to do some background task like Garbage Collecting etc. When all the user threads are executed, then JVM stops the application and shuts down the Daeson thread. If all the daemon threads are executed then JVM does not shut down the application if the user threads are still alive. Daemon threads are low priority thread and JVM shuts them down when all users threads are executed even if they are still running.
 
 **NOTE**:Whenever we set priority to a thread, it does not mean that high priority threads will always be executed before low priority thread because thread execution is controlled by Thread Scheduler which is a part of Operating System implementation and JVM does not have much control over it.
 
