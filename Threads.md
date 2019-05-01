@@ -659,6 +659,58 @@ Deadlock can be detected by Thread Dump. Deadlock can be avoided by
     t2.start();
 ```
 
+## Thread Pool
+A thread pool is a pool containing fixed number of threads. We can pick a thread from the pool, use it and then send it again back to the pool. If the pool has 5 threads then the application can support 5 concurrent task. Thread pool allows us to use resource in a controlled manner. Creating unlimited threads might exhaust our system or might affect the other process in the system. So rather than recklessly creating threads, we can create a thread pool with limited threads and use them. The ExecutorService of Java allows us to create thread pool as follows. It also allows us to combine results of all the threads as follows:
+```
+class Worker implements Runnable{
+  Random random = new Random();
+
+  @Override
+  public void run() {
+    String name = Thread.currentThread().getName();
+    System.out.println(name + " started.");
+    int result = work();
+    Practice.results.put(name, result);
+    System.out.println(name + " finished.");
+  }
+
+  private int work() {
+    int randomNumber = 0;
+    try {
+      Thread.sleep(1000);
+      randomNumber = random.nextInt(10);
+    }
+    catch (InterruptedException e) {}
+    return randomNumber;
+  }
+
+}
+
+public class Practice {
+  public static Map<String, Integer> results = new HashMap<String, Integer>();
+
+  public static void main(String[] args) throws Exception {
+    final int THREAD_COUNT = 5;
+
+    ExecutorService executorService = Executors.newFixedThreadPool(THREAD_COUNT);
+
+    for(int i=0; i < 10; i++) {
+      Worker worker = new Worker();
+      executorService.execute(worker);
+    }
+    executorService.shutdown();
+    while(!executorService.isTerminated()) {}
+
+    //compute the result of all the threads
+    Set<String> keys = results.keySet();
+    System.out.println("\nThread\tWork Done");
+    for(String key : keys) {
+      System.out.println(key + "\t" + results.get(key));
+    }
+  }
+}
+```
+
 ## Exercises
 Exercise 1: Basic Producer Consumer
 The producer is a method that goes on producing number and the consumer just consumes the number.
