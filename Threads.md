@@ -479,6 +479,45 @@ public class Main {
 ```
 This code will always give a result as 8.
 
+## Daemon Thread
+We already learned that Daemon thread are low priority threads and JVM does not care if the daemon thread is running or not because when all user threads are completed, JVM shuts down the application and daemon thread.
+We create daemon thread by using a method setDaemon(true) and check if a thread is daemon or not by using isDaemon().
+
+```
+  public static void main(String[] args) throws Exception {
+
+    Message message = new Message();
+
+    Thread t1 = new Thread(new Runnable() {
+      @Override
+      public void run() {
+
+        try {
+          for(int i=0; i < 10; i++) {
+            System.out.println(i);
+            Thread.sleep(1000);
+            System.out.println(i);
+          }
+        }
+        catch (InterruptedException e) {}
+      }
+    });
+
+    t1.setDaemon(true);
+    System.out.println(t1.isDaemon());
+    t1.start();
+    System.out.println("Main thread over");
+  }
+```
+The output is:
+```
+true
+Main thread over
+0
+```
+Explanation:
+We set a thread as daemon so the first output is "true". The main method text will be executed. The run method might be executed once for the first statement but other remaining for loop statements will not be executed as the JVM will not wait for daemon thread once application thread is dead.
+
 ## Exercises
 Exercise 1: Basic Producer Consumer
 The producer is a method that goes on producing number and the consumer just consumes the number.
