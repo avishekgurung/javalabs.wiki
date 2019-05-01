@@ -518,6 +518,82 @@ Main thread over
 Explanation:
 We set a thread as daemon so the first output is "true". The main method text will be executed. The run method might be executed once for the first statement but other remaining for loop statements will not be executed as the JVM will not wait for daemon thread once application thread is dead.
 
+## Thread Local
+We use 'synchronized' when we want to make a data consistent when multiple threads are using it. But if we want to keep a separate copy of variable for every thread, then this functionality can be achieved by Thread Local. A variable declared as ThreadLocal belongs only to a Thread and does not belong to an object or a class.
+```
+class ThreadVar {
+  //Thread local without any initialisation.
+  ThreadLocal<Integer> counter1 = new ThreadLocal<>();
+
+  //Thread local with initialised value.
+  ThreadLocal<Integer> counter2 = new ThreadLocal() {
+    protected Integer initialValue() {
+      return 10;
+    }
+  };
+}
+
+public class Practice {
+  public static void main(String[] args) throws Exception {
+
+    ThreadVar threadVar = new ThreadVar();
+
+    Thread t1 = new Thread(new Runnable() {
+      @Override
+      public void run() {
+        try {
+          threadVar.counter1.set(0);
+          for(int i=0; i < 5; i++) {
+            Thread.sleep(100);
+            int counter1 = threadVar.counter1.get() + 1;
+            threadVar.counter1.set(counter1);
+
+            int counter2 = threadVar.counter2.get() + 1;
+            threadVar.counter2.set(counter2);
+
+          }
+          System.out.println(threadVar.counter1.get());
+          System.out.println(threadVar.counter2.get());
+          threadVar.counter1.remove();
+          threadVar.counter2.remove();
+        }
+        catch (InterruptedException e) {}
+      }
+    });
+
+    Thread t2 = new Thread(new Runnable() {
+      @Override
+      public void run() {
+        try {
+          threadVar.counter1.set(0);
+          for(int i=0; i < 5; i++) {
+            Thread.sleep(100);
+            int counter1 = threadVar.counter1.get() + 1;
+            threadVar.counter1.set(counter1);
+
+            int counter2 = threadVar.counter2.get() + 1;
+            threadVar.counter2.set(counter2);
+
+          }
+          System.out.println(threadVar.counter1.get());
+          System.out.println(threadVar.counter2.get());
+          threadVar.counter1.remove();
+          threadVar.counter2.remove();
+        }
+        catch (InterruptedException e) {}
+      }
+    });
+
+    t1.start();
+    t2.start();
+  }
+```
+We use get() and set() to fetch and assign value to thread local variables. We can also initialise the thread local variable with a fixed value.
+
+Thread local variables should be used with care and there are few things that needs to be understood:
+* Thread Local variable belongs only to Thread and not an object or class. So once the thread dies, the thread local variable of that thread also does along with it.
+* In most of the Java applications, a thread pool is maintained for better performance. When we finish using a thread, the thread does not die but is sent to the thread pool. So if we forget to free the thread local variable then this will cause a memory as GC would never collect it.
+
 ## Exercises
 Exercise 1: Basic Producer Consumer
 The producer is a method that goes on producing number and the consumer just consumes the number.
