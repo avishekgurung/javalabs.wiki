@@ -724,14 +724,15 @@ We create a thread pool with 5 threads. The program starts with each thread pick
 thread finishes a task, it picks up another task. This is an efficient way to use a resource. Check the output properly.
 
 ## Atomic Vs Volatile
-	Volatile has a concept of visibility. A value changed by one thread will be made visible to another thread. Eg, lets say that one thread is running an infinite loop which will terminate when a flag is false. Now, we can use another thread to make this flag false. Eg, ```boolean flag = true;```
+Volatile has a concept of visibility. A value changed by one thread will be made visible to another thread. Eg, lets say that one thread is running an infinite loop which will terminate when a flag is false. Now, we can use another thread to make this flag false. Eg, boolean flag = true;
 
-But volatile cannot be used for cases like: ```int count = 0;``` And two threads are incrementing the count. This is because count++ is not an atomic operation. The value is read, computed and then stored. So two threads might read the value at the same time which might result in same computed value to be assigned.
+But volatile cannot be used for cases like: int count = 0; And two threads are incrementing the count. This is because count++ is not an atomic operation. The value is read, computed and then stored. So two threads might read the value at the same time which might result in same computed value to be assigned.
 
 So to fix such cases, we use atomic variables as follows:
-```	    AtomicInteger count = new AtomicInteger(0);
-	    count.incrementAndGet();
-	    System.out.println(count);
+```	    
+AtomicInteger count = new AtomicInteger(0);
+count.incrementAndGet();
+System.out.println(count);
 ```
 Atomic variables uses an algorithm Compare And Swap (CAS). Lets say that we want to increment a variable count. Let O be the old value stored in a memory M. The value O is read and then computed(incremented in this case). Let N be the new computed value. Now before assigning new value N to a memory M, we first check if the old value in M is still O or not.
 
