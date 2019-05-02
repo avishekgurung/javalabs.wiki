@@ -672,10 +672,10 @@ class Worker implements Runnable{
 
   @Override
   public void run() {
-    System.out.println(name + " started.");
+    System.out.println("Worker: " + name + " started by " + Thread.currentThread().getName());
     int result = work();
     Practice.results.add(result);
-    System.out.println(name + " finished.");
+    System.out.println("Worker: " + name + " completed by " + Thread.currentThread().getName());
   }
 
   private int work() {
@@ -704,7 +704,7 @@ public class Practice {
     ExecutorService executorService = Executors.newFixedThreadPool(THREAD_COUNT);
 
     for(int i=1; i < 20; i++) {
-      Worker worker = new Worker("THREAD " + i);
+      Worker worker = new Worker(i+"");
       executorService.execute(worker);
     }
     executorService.shutdown();
@@ -720,8 +720,8 @@ public class Practice {
   }
 }
 ```
-We create a thread pool with 5 threads. The program starts by running 5 concurrent task. Among these 5 concurrent task, if any one task gets finished, then the other task is picked up. So this is the efficient use
-of resources.
+We create a thread pool with 5 threads. The program starts with each thread picking up the task. The moment one
+thread finishes a task, it picks up another task. This is an efficient way to use a resource. Check the output properly.
 
 ## Exercises
 Exercise 1: Basic Producer Consumer
