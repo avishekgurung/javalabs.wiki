@@ -1,4 +1,4 @@
-##Introduction
+## Introduction
 Lets first understand what does serialization and deserialization mean irrespective of a programming language. If we want to send a datastructure across a network, say a Binary Tree then how would send it? The main idea is to encode it and send it. In the destination, we will have to decode it.
 
 Eg to send a tree across a network, I would send two strings 1. Inorder traversal and 2. Preorder traversal (since these two traversals are enough to create a tree). At the destination, I will create a tree from these two traversals. So my serialization logic is inorder and pre-order tree traversal. My deserialization logic is creation of tree from inorder and preorder strings.
@@ -66,7 +66,7 @@ A simple pojo class whose object we will serialize and deserialize.
 ```
 This program will serialize and deserialize a given object.
 
-##Points to Note
+## Points to Note
 	
 * Serialize Interface: Any class whose object can be serialized and deserialized has to implement a Serialize interface which is a marker interface. If the class uses another class then even this used class has to implement Serialize interface.
 
