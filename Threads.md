@@ -723,6 +723,25 @@ public class Practice {
 We create a thread pool with 5 threads. The program starts with each thread picking up the task. The moment one
 thread finishes a task, it picks up another task. This is an efficient way to use a resource. Check the output properly.
 
+## Atomic Vs Volatile
+	Volatile has a concept of visibility. A value changed by one thread will be made visible to another thread. Eg, lets say that one thread is running an infinite loop which will terminate when a flag is false. Now, we can use another thread to make this flag false. Eg, ```boolean flag = true;```
+
+But volatile cannot be used for cases like: ```int count = 0;``` And two threads are incrementing the count. This is because count++ is not an atomic operation. The value is read, computed and then stored. So two threads might read the value at the same time which might result in same computed value to be assigned.
+
+So to fix such cases, we use atomic variables as follows:
+```	    AtomicInteger count = new AtomicInteger(0);
+	    count.incrementAndGet();
+	    System.out.println(count);
+```
+Atomic variables uses an algorithm Compare And Swap (CAS). Lets say that we want to increment a variable count. Let O be the old value stored in a memory M. The value O is read and then computed(incremented in this case). Let N be the new computed value. Now before assigning new value N to a memory M, we first check if the old value in M is still O or not.
+
+* If the old value is still O in M: This means that other thread have not replaced the value in M. So we store our new computed value N in M.
+
+* If the old value in M is not O: This means that other thread have already read and computed and stored the new value in M. So we do not add our new value N in M. But we again follow the above same procedure from beginning. i.e. we will again read a value from M, increment it and check if old value has again changed or not. We repeat this process until our new value N is added in M.
+
+In both the above cases, we return the value from M.
+So for visibility we use volatile(rare usage) but for data consistency we use atomic.
+
 ## Exercises
 Exercise 1: Basic Producer Consumer
 The producer is a method that goes on producing number and the consumer just consumes the number.
