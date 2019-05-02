@@ -5,7 +5,7 @@ Eg to send a tree across a network, I would send two strings 1. Inorder traversa
 
 The sending of data across network can be via HTTP protocols or simple file transfer as well in person. 
 
-##Serialization in Java
+## Serialization in Java
 In Java serialization basically involves writing an object in a file. In deserialization, we read an object from the file. Lets try a simple example:
 
 A simple pojo class whose object we will serialize and deserialize.
