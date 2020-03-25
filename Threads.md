@@ -752,30 +752,30 @@ We know that Runnable is an interface that has the 'run' method. Likewise, Calla
 A simple example of Callable is as follows:
 
 ```
-Callable<String> callableTask = () -> {
-            Thread.sleep(1000);
-            return "Done";
-        };
+Callable < String > callableTask = () - > {
+    Thread.sleep(1000);
+    return "Done";
+};
 
-        ExecutorService executorService = Executors.newSingleThreadExecutor();
-        Future<String> future = executorService.submit(callableTask);
-        System.out.println(future.get());
-        executorService.shutdown();
-        System.out.println("Main Thread completed");
+ExecutorService executorService = Executors.newSingleThreadExecutor();
+Future < String > future = executorService.submit(callableTask);
+System.out.println(future.get());
+executorService.shutdown();
+System.out.println("Main Thread completed");
 
-     Output
-     	Done
-		Main Thread completed
+Output
+Done
+Main Thread completed
 ```
 We can define Callable without Lambda and can be directly overrite call() as follows:
 ```
-Callable<String> callableTask = new Callable<String>() {
-            @Override
-            public String call() throws Exception {
-                Thread.sleep(1000);
-                return "Done";
-            }
-        };
+Callable < String > callableTask = new Callable < String > () {
+    @Override
+    public String call() throws Exception {
+        Thread.sleep(1000);
+        return "Done";
+    }
+};
 ```
 This supports on old Java versions however Lambda supports only in recent versions.
 
@@ -786,123 +786,122 @@ Lets understand with an example. Lets say we have a method called 'dependentMeth
 
 ```
 public static void main(String[] args) throws Exception {
-		        Callable<String> callableTask = () -> {
-		            Thread.sleep(1000);
-		            return "callable";
-		        };
-		        
-		        ExecutorService executorService = Executors.newSingleThreadExecutor();
-		        Future<String> future = executorService.submit(callableTask);
-		        String resInd = independentMethod();
-		        String resFut = future.get();
-		        dependentMethod(resFut, resInd);
+    Callable < String > callableTask = () - > {
+        Thread.sleep(1000);
+        return "callable";
+    };
 
-		        System.out.println("Main Thread completed");
-		        executorService.shutdown();
+    ExecutorService executorService = Executors.newSingleThreadExecutor();
+    Future < String > future = executorService.submit(callableTask);
+    String resInd = independentMethod();
+    String resFut = future.get();
+    dependentMethod(resFut, resInd);
 
-		    }
+    System.out.println("Main Thread completed");
+    executorService.shutdown();
 
-		    private static String independentMethod () {
-		        System.out.println("independentMethod completed");
-		        return "independentMethod";
-		    }
+}
 
-		    private static void dependentMethod (String arg1, String arg2) {
-		        System.out.println("dependentMethod completed with " + arg1 + " " + arg2);
-		    }
-	
+private static String independentMethod() {
+    System.out.println("independentMethod completed");
+    return "independentMethod";
+}
 
-		 Output: 
-		 	independentMethod completed
-			dependentMethod completed with callable independentMethod
-			Main Thread completed
+private static void dependentMethod(String arg1, String arg2) {
+    System.out.println("dependentMethod completed with " + arg1 + " " + arg2);
+}
 
-			But the first line is printed much before.
+
+Output:
+    independentMethod completed
+dependentMethod completed with callable independentMethod
+Main Thread completed
+
+But the first line is printed much before.
 ```
 **Realtime Example** Now that we know how Callable is used. Lets see when does it standout from Runnable. Lets consider a scenario where we have a queue of elements. And each element has to be processed. Processing of each element is heavy and take some time. But processing of each element is independent. So here, we can use Runnable and execute each elements parallely. But lets assume that after processing each element, we need to combine the result together. Runnable will fail now or will need a hack to solve it. This is when Callable comes into play.
 
 ```
-		public class Main {
+public class Main {
 
-		    public static void main(String[] args) throws Exception {
-		        Queue<Integer> queue = new LinkedList<>();
-		        int n = 10;
+    public static void main(String[] args) throws Exception {
+        Queue < Integer > queue = new LinkedList < > ();
+        int n = 10;
 
-		        for(int i=1; i <=n; i++) ((LinkedList<Integer>) queue).add(i);
+        for (int i = 1; i <= n; i++)((LinkedList < Integer > ) queue).add(i);
 
-		        //apiCallWithSingleThread(queue);
-		        //apiCallWithMultiThread(queue);
-		        apiCallWithMultiThreadAndResponseProcess(queue);
+        //apiCallWithSingleThread(queue);
+        //apiCallWithMultiThread(queue);
+        apiCallWithMultiThreadAndResponseProcess(queue);
 
-		    }
+    }
 
-		    public static int heavyComputationProcess(int n) {
-		        try {
-		            Thread.sleep(1000);
-		        } catch (Exception e) {}
-		        System.out.println(new Date() + " computation completed for " + n);
-		        return n;
-		    }
+    public static int heavyComputationProcess(int n) {
+        try {
+            Thread.sleep(1000);
+        } catch (Exception e) {}
+        System.out.println(new Date() + " computation completed for " + n);
+        return n;
+    }
 
-		    private static void apiCallWithSingleThread(Queue<Integer> queue) {
-		        long startTime = new Date().getTime();
+    private static void apiCallWithSingleThread(Queue < Integer > queue) {
+        long startTime = new Date().getTime();
 
-		        while(!queue.isEmpty()) {
-		            heavyComputationProcess(queue.remove());
-		        }
+        while (!queue.isEmpty()) {
+            heavyComputationProcess(queue.remove());
+        }
 
-		        long endTime = new Date().getTime();
-		        System.out.println("Single Thread Execution Completion: " + (endTime - startTime)/1000 + " seconds");
+        long endTime = new Date().getTime();
+        System.out.println("Single Thread Execution Completion: " + (endTime - startTime) / 1000 + " seconds");
 
-		    }
+    }
 
-		    private static void apiCallWithMultiThread(Queue<Integer> queue) {
-		        long startTime = new Date().getTime();
-		        ExecutorService executorService = Executors.newFixedThreadPool(5);
+    private static void apiCallWithMultiThread(Queue < Integer > queue) {
+        long startTime = new Date().getTime();
+        ExecutorService executorService = Executors.newFixedThreadPool(5);
 
-		        while(!queue.isEmpty()) {
-		            Thread thread = new Thread(() -> {
-		               heavyComputationProcess(queue.remove());
-		            });
-		            executorService.submit(thread);
-		        }
+        while (!queue.isEmpty()) {
+            Thread thread = new Thread(() - > {
+                heavyComputationProcess(queue.remove());
+            });
+            executorService.submit(thread);
+        }
 
-		        executorService.shutdown();
-		        while(!executorService.isTerminated()) {}
+        executorService.shutdown();
+        while (!executorService.isTerminated()) {}
 
-		        long endTime = new Date().getTime();
-		        System.out.println("Multi Thread Execution Completion: " + (endTime - startTime)/1000 + " seconds");
-		    }
+        long endTime = new Date().getTime();
+        System.out.println("Multi Thread Execution Completion: " + (endTime - startTime) / 1000 + " seconds");
+    }
 
 
-		    public static void apiCallWithMultiThreadAndResponseProcess(Queue<Integer> queue) throws Exception {
-		        long startTime = new Date().getTime();
-		        ExecutorService executorService = Executors.newFixedThreadPool(5);
-		        List<Future<Integer>> futures = new ArrayList<>();
-		        
-		        while(!queue.isEmpty()) {
+    public static void apiCallWithMultiThreadAndResponseProcess(Queue < Integer > queue) throws Exception {
+        long startTime = new Date().getTime();
+        ExecutorService executorService = Executors.newFixedThreadPool(5);
+        List < Future < Integer >> futures = new ArrayList < > ();
 
-		            Callable<Integer> callable = () -> {
-		                if(!queue.isEmpty())
-		                    return heavyComputationProcess(queue.remove());
-		                else return 0;
-		            };
+        while (!queue.isEmpty()) {
 
-		            Future<Integer> future = executorService.submit(callable);
-		            futures.add(future);
-		        }
+            Callable < Integer > callable = () - > {
+                if (!queue.isEmpty())
+                    return heavyComputationProcess(queue.remove());
+                else return 0;
+            };
 
-		        int sum = 0;
-		        for(Future<Integer> future : futures) {
-		            sum = sum + future.get();
-		        }
-		        executorService.shutdown();
-		        System.out.println("Sum: " + sum);
-		        System.out.println("Multi Thread Execution Completion: " + (new Date().getTime() - startTime)/1000 + " seconds");
-		    }
-		}
+            Future < Integer > future = executorService.submit(callable);
+            futures.add(future);
+        }
+
+        int sum = 0;
+        for (Future < Integer > future: futures) {
+            sum = sum + future.get();
+        }
+        executorService.shutdown();
+        System.out.println("Sum: " + sum);
+        System.out.println("Multi Thread Execution Completion: " + (new Date().getTime() - startTime) / 1000 + " seconds");
+    }
+}
 ```
-
 
 
 ## Exercises
