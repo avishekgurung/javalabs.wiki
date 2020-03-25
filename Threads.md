@@ -218,18 +218,15 @@ public class Test {
     Thread t3 = new Thread(obj, "t3");
 
     t1.start();
-    //start t2 after 2 seconds of t1's start or if t1 is dead
-    t1.join(2000);
+    t1.join(2000); //Any other threads will run ONLY when t1 has lived for 2s or if t1 is dead before 2s
     t2.start();
 
-    //start t3 only when t1 is dead
-    t1.join();
+    t1.join(); //Any other threads will run ONLY when t1 has completed
     t3.start();
 
-    //finish main thread only after t1,t2 and t3 are dead
-    t1.join();
-    t2.join();
-    t3.join();
+    t1.join(); //Any other threads will run ONLY when t1 has completed
+    t2.join(); //Any other threads will run ONLY when t2 has completed
+    t3.join(); //Any other threads will run ONLY when t3 has completed
 
     System.out.println("Finished main thread");
   }
