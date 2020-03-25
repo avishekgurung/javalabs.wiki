@@ -740,6 +740,171 @@ Atomic variables uses an algorithm Compare And Swap (CAS). Lets say that we want
 In both the above cases, we return the value from M.
 So for visibility we use volatile(rare usage) but for data consistency we use atomic.
 
+## Callable and Future
+We know that Runnable is an interface that has the 'run' method. Likewise, Callable is an interface that has the 'call' method. There are several differences between the two:
+
+* **Callable cannot create thread**: Runnable object creates a thread but Callable does not create a thread. This means a Runnable object has 'start()' method that spawns a thread and runs a thread but Callable does not have such method and needs to be fed to ExecutorService where a thread from ExecutorService executes the 'call' method of Callable.
+
+* **Return**: While Runnable runs independently from main method and cannot return anything. The significant feature of Callable is that it can return an Object. This is the main reason why Callable was introduced as it can return value which can be useful. The Generic in Callable indicates the return type of 'call' method. Any value that Callable returns has to be stored and it can be stored only in Future. Future is like promise for JS developers. So this is the only use of future.
+
+* **Exception**: Callable is capable of throwing an Exception whereas Runnable cannot.
+
+A simple example of Callable is as follows:
+
+```
+Callable<String> callableTask = () -> {
+            Thread.sleep(1000);
+            return "Done";
+        };
+
+        ExecutorService executorService = Executors.newSingleThreadExecutor();
+        Future<String> future = executorService.submit(callableTask);
+        System.out.println(future.get());
+        executorService.shutdown();
+        System.out.println("Main Thread completed");
+
+     Output
+     	Done
+		Main Thread completed
+```
+We can define Callable without Lambda and can be directly overrite call() as follows:
+```
+Callable<String> callableTask = new Callable<String>() {
+            @Override
+            public String call() throws Exception {
+                Thread.sleep(1000);
+                return "Done";
+            }
+        };
+```
+This supports on old Java versions however Lambda supports only in recent versions.
+
+* Future.get() 
+Whenever we use Callable without Future, i.e. whenever we use Callable but do not want its return, then Callable work just as Runnable. The ExecutorService spawns a new thread, call run() and the main thread keeps executing without waiting for the run() to finish. But the working of the program changes completely when we use Future.get(). Using get() halts the program until a call() is not completed. If we use Future.get() at line # 20, then no statement after line# 20 will execute until call() is finished. So this would basically mean that all the lines that needs result from call() has to be written after future.get()
+
+Lets understand with an example. Lets say we have a method called 'dependentMethod' that needs two arguments. These two arguments are returned by two different methods. And these two methods are independent of one another. So in this case, we can run one in Callable and one as usual.
+
+```
+public static void main(String[] args) throws Exception {
+		        Callable<String> callableTask = () -> {
+		            Thread.sleep(1000);
+		            return "callable";
+		        };
+		        
+		        ExecutorService executorService = Executors.newSingleThreadExecutor();
+		        Future<String> future = executorService.submit(callableTask);
+		        String resInd = independentMethod();
+		        String resFut = future.get();
+		        dependentMethod(resFut, resInd);
+
+		        System.out.println("Main Thread completed");
+		        executorService.shutdown();
+
+		    }
+
+		    private static String independentMethod () {
+		        System.out.println("independentMethod completed");
+		        return "independentMethod";
+		    }
+
+		    private static void dependentMethod (String arg1, String arg2) {
+		        System.out.println("dependentMethod completed with " + arg1 + " " + arg2);
+		    }
+	
+
+		 Output: 
+		 	independentMethod completed
+			dependentMethod completed with callable independentMethod
+			Main Thread completed
+
+			But the first line is printed much before.
+```
+**Realtime Example** Now that we know how Callable is used. Lets see when does it standout from Runnable. Lets consider a scenario where we have a queue of elements. And each element has to be processed. Processing of each element is heavy and take some time. But processing of each element is independent. So here, we can use Runnable and execute each elements parallely. But lets assume that after processing each element, we need to combine the result together. Runnable will fail now or will need a hack to solve it. This is when Callable comes into play.
+
+```
+		public class Main {
+
+		    public static void main(String[] args) throws Exception {
+		        Queue<Integer> queue = new LinkedList<>();
+		        int n = 10;
+
+		        for(int i=1; i <=n; i++) ((LinkedList<Integer>) queue).add(i);
+
+		        //apiCallWithSingleThread(queue);
+		        //apiCallWithMultiThread(queue);
+		        apiCallWithMultiThreadAndResponseProcess(queue);
+
+		    }
+
+		    public static int heavyComputationProcess(int n) {
+		        try {
+		            Thread.sleep(1000);
+		        } catch (Exception e) {}
+		        System.out.println(new Date() + " computation completed for " + n);
+		        return n;
+		    }
+
+		    private static void apiCallWithSingleThread(Queue<Integer> queue) {
+		        long startTime = new Date().getTime();
+
+		        while(!queue.isEmpty()) {
+		            heavyComputationProcess(queue.remove());
+		        }
+
+		        long endTime = new Date().getTime();
+		        System.out.println("Single Thread Execution Completion: " + (endTime - startTime)/1000 + " seconds");
+
+		    }
+
+		    private static void apiCallWithMultiThread(Queue<Integer> queue) {
+		        long startTime = new Date().getTime();
+		        ExecutorService executorService = Executors.newFixedThreadPool(5);
+
+		        while(!queue.isEmpty()) {
+		            Thread thread = new Thread(() -> {
+		               heavyComputationProcess(queue.remove());
+		            });
+		            executorService.submit(thread);
+		        }
+
+		        executorService.shutdown();
+		        while(!executorService.isTerminated()) {}
+
+		        long endTime = new Date().getTime();
+		        System.out.println("Multi Thread Execution Completion: " + (endTime - startTime)/1000 + " seconds");
+		    }
+
+
+		    public static void apiCallWithMultiThreadAndResponseProcess(Queue<Integer> queue) throws Exception {
+		        long startTime = new Date().getTime();
+		        ExecutorService executorService = Executors.newFixedThreadPool(5);
+		        List<Future<Integer>> futures = new ArrayList<>();
+		        
+		        while(!queue.isEmpty()) {
+
+		            Callable<Integer> callable = () -> {
+		                if(!queue.isEmpty())
+		                    return heavyComputationProcess(queue.remove());
+		                else return 0;
+		            };
+
+		            Future<Integer> future = executorService.submit(callable);
+		            futures.add(future);
+		        }
+
+		        int sum = 0;
+		        for(Future<Integer> future : futures) {
+		            sum = sum + future.get();
+		        }
+		        executorService.shutdown();
+		        System.out.println("Sum: " + sum);
+		        System.out.println("Multi Thread Execution Completion: " + (new Date().getTime() - startTime)/1000 + " seconds");
+		    }
+		}
+```
+
+
+
 ## Exercises
 Exercise 1: Basic Producer Consumer
 The producer is a method that goes on producing number and the consumer just consumes the number.
